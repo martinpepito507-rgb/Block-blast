@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Block Blast Pro</title>
+
+<style>
+body {
+  background: #0f0f1a;
+  color: white;
+  text-align: center;
+  font-family: Arial;
+}
+
+h1 {
+  margin-top: 10px;
+}
+
+#score {
+  font-size: 20px;
+}
+
+#game {
+  display: grid;
+  grid-template-columns: repeat(8, 45px);
+  gap: 5px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.cell {
+  width: 45px;
+  height: 45px;
+  background: #1c1c2e;
+  border-radius: 8px;
+  transition: 0.2s;
+}
+
+.filled {
+  background: linear-gradient(45deg, #00f5a0, #00d9f5);
+}
+
+.clear {
+  animation: pop 0.3s;
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); background: white; }
+  100% { transform: scale(1); }
+}
+
+#blocks {
+  margin-top: 25px;
+}
+
+.block {
+  display: inline-block;
+  margin: 10px;
+  padding: 10px;
+  background: #222;
+  border-radius: 10px;
+  cursor: grab;
+}
+
+.block-cell {
+  width: 20px;
+  height: 20px;
+  background: #00d9f5;
+  display: inline-block;
+  margin: 2px;
+  border-radius: 4px;
+}
+
+.row {
+  height: 22px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🔥 Block Blast Pro</h1>
+<p>Puntaje: <span id="score">0</span></p>
+
+<div id="game"></div>
+<div id="blocks"></div>
+
+<script>
+const size = 8;
+let grid = Array(size * size).fill(0);
+let score = 0;
+let draggedShape = null;
+
+// FORMAS
+const shapes = [
+  [[1,1],[1,1]], // cuadrado
+  [[1,1,1,1]],   // línea
+  [[1,0],[1,0],[1,1]], // L
+  [[1,1,1],[0,1,0]], // T
+];
+
+// CREAR GRID
+const game = document.getElementById("game");
+
+for (let i = 0; i < size * size; i++) {
+  const div = document.createElement("div");
+  div.className = "cell";
+  div.dataset.i = i;
+
+  div.ondragover = e => e.preventDefault();
+
+  div.ondrop = () => {
+    if (draggedShape) placeShape(i, draggedShape);
+  };
+
+  game.appendChild(div);
+}
+
+// GENERAR BLOQUES
+function generateBlocks() {
+  const container = document.getElementById("blocks");
+  container.innerHTML = "";
+
+  for (let i = 0; i < 3; i++) {
+    let shape = shapes[Math.floor(Math.random()*shapes.length)];
+
+    let block = document.createElement("div");
+    block.className = "block";
+    block.draggable = true;
+
+    block.ondragstart = () => draggedShape = shape;
+
+    shape.forEach(row => {
+      let rowDiv = document.createElement("div");
+      rowDiv.className = "row";
+
+      row.forEach(cell => {
+        let c = document.createElement("div");
+        if (cell) c.className = "block-cell";
+        rowDiv.appendChild(c);
+      });
+
+      block.appendChild(rowDiv);
+    });
+
+    container.appendChild(block);
+  }
+}
+
+// COLOCAR FORMA
+function placeShape(index, shape) {
+  let startRow = Math.floor(index / size);
+  let startCol = index % size;
+
+  // validar
+  for (let r = 0; r < shape.length; r++) {
+    for (let c = 0; c < shape[r].length; c++) {
+      if (shape[r][c]) {
+        let newR = startRow + r;
+        let newC = startCol + c;
+
+        if (newR >= size || newC >= size) return;
+        if (grid[newR * size + newC]) return;
+      }
+    }
+  }
+
+  // colocar
+  shape.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      if (cell) {
+        let i = (startRow + r) * size + (startCol + c);
+        grid[i] = 1;
+      }
+    });
+  });
+
+  updateGrid();
+  clearLines();
+  generateBlocks();
+}
+
+// ACTUALIZAR GRID
+function updateGrid() {
+  document.querySelectorAll(".cell").forEach((cell, i) => {
+    cell.classList.toggle("filled", grid[i]);
+  });
+}
+
+// BORRAR LINEAS
+function clearLines() {
+  let cleared = 0;
+
+  // filas
+  for (let r = 0; r < size; r++) {
+    let full = true;
+
+    for (let c = 0; c < size; c++) {
+      if (!grid[r * size + c]) full = false;
+    }
+
+    if (full) {
+      cleared++;
+      for (let c = 0; c < size; c++) {
+        let idx = r * size + c;
+        grid[idx] = 0;
+        animate(idx);
+      }
+    }
+  }
+
+  // columnas
+  for (let c = 0; c < size; c++) {
+    let full = true;
+
+    for (let r = 0; r < size; r++) {
+      if (!grid[r * size + c]) full = false;
+    }
+
+    if (full) {
+      cleared++;
+      for (let r = 0; r < size; r++) {
+        let idx = r * size + c;
+        grid[idx] = 0;
+        animate(idx);
+      }
+    }
+  }
+
+  if (cleared > 0) {
+    score += cleared * 15;
+    document.getElementById("score").innerText = score;
+  }
+
+  updateGrid();
+}
+
+// ANIMACIÓN
+function animate(i) {
+  const cell = document.querySelectorAll(".cell")[i];
+  cell.classList.add("clear");
+  setTimeout(() => cell.classList.remove("clear"), 300);
+}
+
+generateBlocks();
+</script>
+
+</body>
+</html>
